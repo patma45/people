@@ -1,0 +1,47 @@
+KEGIATAN KAMI — LSP MEKATRONIK KONSTRUKSI NUSANTARA
+
+1. Update GitHub
+   Ekstrak ZIP. Upload 13 HTML, kegiatan.css, kegiatan.js,
+   jadwal-sertifikasi.css, jadwal-sertifikasi.js, sitemap.xml, robots.txt
+   ke root repository (sejajar dengan index.html). Timpa nama file lama.
+   Jangan hapus assets, PDF, CNAME atau gambar.
+   Jangan upload panduan TXT ini jika tidak diperlukan.
+
+2. Gunakan sheet yang telah diberikan:
+   https://docs.google.com/spreadsheets/d/1TwM93E8P3YaLCXVW0GumLMmLag4EDwxDForvZI5lhIA/edit?usp=sharing
+   Website membaca tab pertama. Pertahankan kolom berikut:
+   A ID | B Tampilkan | C Nama Kegiatan | D Tanggal Mulai
+   E Tanggal Selesai | F Waktu | G Lokasi | H Biaya | I Deskripsi
+   J URL Gambar | K Tipe Gambar | L Link Pendaftaran | M Link Instagram
+   Opsional: N Link Artikel, O Isi Artikel (tambahkan header di baris 1).
+
+3. Cara input:
+   Foto: K = Foto; J = URL foto HTTPS yang dapat dilihat publik.
+   Google Drive: upload foto ke Drive, berikan akses lihat pada file foto,
+   salin link file ke J. Website mencoba thumbnail; link media cadangan disediakan.
+   Video: K = Video; J = link YouTube, Google Drive (file video), atau MP4/WebM HTTPS.
+   Instagram: K = Instagram; M = link postingan /p/ atau /reel/ publik.
+   Instagram dapat dimuat setelah klik; jika embed dibatasi, gunakan Buka Instagram.
+   Artikel: K = Artikel; I = ringkasan/deskripsi; J = sampul foto opsional.
+   N = URL artikel lengkap, atau isi O = isi artikel lengkap (opsional).
+   Untuk foto/video/Instagram, L dapat berisi tautan pendaftaran publik jika ada.
+   B = Ya hanya untuk kegiatan yang disetujui; Tidak untuk menyembunyikan kartu.
+   Nama kegiatan wajib diisi. Baris tanpa nama atau B bukan Ya tidak ditampilkan.
+   Tanggal gunakan tipe tanggal Google Sheets atau format YYYY-MM-DD.
+   Tautan wajib HTTPS; kolom H opsional. Untuk biaya, gunakan teks seragam.
+
+4. Setelah upload, buka https://lsp-mkn.com/kegiatan.html
+   Periksa data RCC Asesor, media, filter, dan tombol.
+   Update sheet berikutnya cukup melalui Google Sheets. Muat ulang halaman
+   untuk membaca data terbaru. Google dapat melakukan caching sementara.
+
+5. Privasi: sheet dapat dilihat publik. Filter Tampilkan bukan pembatasan
+   akses pada sheet itu sendiri. Jangan menyimpan data internal/rahasia
+   pada spreadsheet yang dapat dilihat publik.
+   File media harus dibagikan untuk akses lihat, bukan akses edit.
+
+6. SEO: halaman memiliki judul, metadata, canonical dan sitemap.
+   Setelah publish, ajukan URL kegiatan.html melalui Google Search Console.
+   Data aktivitas bersifat dinamis; pengindeksan tiap artikel tidak dijamin.
+   Untuk artikel SEO utama, gunakan halaman artikel mandiri bila diperlukan.
+   HTML belum di-deploy, dan feed langsung serta embed perlu diuji setelah upload.
