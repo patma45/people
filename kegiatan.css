@@ -1,0 +1,46 @@
+#activity-page{max-width:1230px;margin:auto;padding:24px 24px 65px}
+#activity-page .activity-hero{background:#0b344e;color:white;border-radius:16px;padding:36px 40px;margin:0 0 24px}
+#activity-page h1{color:#fff;font-size:clamp(28px,4vw,42px);line-height:1.2;margin:0 0 10px;text-align:left}
+#activity-page .activity-hero p{color:#e6f1f4;max-width:720px;margin:0;font-size:14px;text-align:left}
+#activity-page .activity-tools{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:15px}
+#activity-page .activity-tools button{font:600 13px Montserrat,Arial,sans-serif;padding:10px 15px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px}
+#activity-page .activity-tools button[aria-pressed=true]{background:#0b4c6e;color:white;border-color:#0b4c6e}
+#activity-page .activity-tools input{flex:1 1 220px;min-width:0;padding:10px 13px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+#activity-page .activity-info{margin:0 0 16px;font-size:12px;color:var(--muted)}
+#activity-page .activity-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#activity-page .activity-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 3px 14px #092b4310}
+#activity-page .activity-media{height:clamp(175px,19vw,225px);width:100%;min-width:0;background:var(--surface);position:relative;display:grid;place-items:center;overflow:hidden;color:var(--text)}
+#activity-page .activity-media img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;display:block}
+#activity-page .activity-media iframe,#activity-page .activity-media video{width:100%;height:100%;border:0;background:#000}
+#activity-page .activity-media .media-play{position:absolute;inset:0;display:grid;place-items:center;border:0;border-radius:0;background:#092e47;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+#activity-page .activity-media .media-play span{display:block;border:1px solid #ffffff80;border-radius:9px;padding:12px 20px}
+#activity-page .activity-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+#activity-page .activity-type{color:var(--accent);font-weight:700}
+#activity-page .activity-body{padding:18px;display:flex;flex:1;flex-direction:column;gap:10px}
+#activity-page .activity-body h2{font-size:18px;line-height:1.45;overflow-wrap:anywhere;text-align:left;margin:0;color:var(--text)}
+#activity-page .activity-body p{font-size:13px;line-height:1.7;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:justify}
+#activity-page .activity-details{display:grid;gap:4px;margin:0;font-size:12px;color:var(--muted)}
+#activity-page .activity-details div{display:flex;gap:6px;flex-wrap:wrap}
+#activity-page .activity-details dt{font-weight:700}
+#activity-page .activity-details dd{margin:0;overflow-wrap:anywhere}
+#activity-page .activity-links{display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;margin-top:auto;border-top:1px solid var(--border)}
+#activity-page .activity-links a{padding:8px 11px;border-radius:7px;font-weight:700;font-size:12px;text-decoration:none;color:var(--text);border:1px solid var(--border)}
+#activity-page .activity-links a.primary{background:#0b4c6e;color:white;border-color:#0b4c6e}
+#activity-page .activity-links a:hover{border-color:var(--accent)}
+#activity-page .activity-empty{grid-column:1/-1;padding:40px 18px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px;background:var(--surface)}
+#activity-page details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:700}
+#activity-page details p{margin-top:10px}
+#activity-page button:focus-visible,#activity-page a:focus-visible,#activity-page input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:1000px){#activity-page .activity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#activity-page{padding:16px 14px 42px}#activity-page .activity-hero{padding:25px 20px}#activity-page .activity-grid{grid-template-columns:1fr}#activity-page .activity-tools{gap:6px}#activity-page .activity-tools button{padding:9px 10px}}
+
+#activity-page .activity-media .media-play{text-decoration:none;text-align:center}
+#activity-page .activity-media .media-play:hover{background:#104966}
+@media(max-width:600px){#activity-page .activity-media{height:clamp(165px,48vw,200px)}}
+
+/* Instagram adjusts its own height so the post stays in the normal page flow. */
+#activity-page .activity-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start}
+#activity-page .activity-instagram{display:block;width:100%;min-width:0;overflow:hidden;background:var(--surface)}
+#activity-page .activity-instagram .instagram-media{margin:0!important;border:0!important;border-radius:0!important;min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important}
+#activity-page .activity-instagram iframe{display:block;max-width:100%!important;min-width:0!important;width:100%!important;border:0!important;margin:0!important}
+#activity-page .instagram-fallback{display:block;padding:18px;text-align:center;color:var(--accent);font-weight:700;font-size:13px}
