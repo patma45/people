@@ -109,7 +109,7 @@
     [j.location,j.type].filter(Boolean).forEach(v=>meta.append(node('span','',v)));
     summaryBox.append(top,meta);
     if(j.salary)summaryBox.append(salaryLine(j.salary));
-    const summary=listItems(j.description)[0];if(summary)summaryBox.append(node('p','career-card-excerpt',summary));
+    const summary=listItems(j.description)[0];if(summary&&activeJob!==j.id)summaryBox.append(node('p','career-card-excerpt',summary));
     if(j.closing)summaryBox.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
     const actions=node('div','career-card-actions'),b=node('button','btn outline',activeJob===j.id?'Tutup Detail':'Lihat Detail');
     b.type='button';b.setAttribute('aria-controls','jobDetailPane');b.setAttribute('aria-expanded',String(activeJob===j.id));const chevron=node('span','career-chevron');chevron.setAttribute('aria-hidden','true');b.append(chevron);b.addEventListener('click',()=>activeJob===j.id?clearSelection(true):openJob(j.id,true,true));actions.append(b);
@@ -148,7 +148,7 @@
   function section(parent,title,value,bullets=false){
     if(!value)return;
     const box=node('section','career-detail-section'),heading=node('h3','',title);
-    Object.assign(box.style,{padding:'18px 0 0',marginTop:'14px',borderTop:'1px solid var(--line)'});
+    Object.assign(box.style,parent.children.length?{padding:'18px 0 0',marginTop:'14px',borderTop:'1px solid var(--line)'}:{padding:'0',marginTop:'0',borderTop:'0'});
     Object.assign(heading.style,{margin:'0 0 11px',fontSize:'17px',lineHeight:'1.4',textAlign:'left'});
     box.append(heading);
     const marked=/[•●◦▪‣∙]|(?:^|\n)\s*(?:[-*–—]\s+|\d+[.)]\s+)/.test(value);
@@ -174,16 +174,7 @@
   function openJob(id,writeHash,moveFocus=false){
     const j=jobs.find(x=>x.id===id&&active(x));if(!j||failed)return;
     const same=activeJob===id;activeJob=id;detail.replaceChildren();detail.hidden=false;linkNotice.hidden=true;workspace.classList.add('has-selection');
-    const header=node('div','career-detail-header'),title=node('h2','',j.title);title.id='jobDetailTitle';
-    const brand=logo(j);Object.assign(brand.style,{width:'clamp(52px, 12vw, 84px)',height:'clamp(52px, 12vw, 84px)',flexShrink:'0'});
-    const identity=node('div','career-card-copy');Object.assign(identity.style,{flex:'1',minWidth:'0',overflowWrap:'anywhere'});
-    identity.append(title,node('p','career-company',j.company+' · '+j.department),node('p','career-deadline',j.location+' · '+j.type));
-    if(j.salary)identity.append(salaryLine(j.salary));
-    if(j.closing)identity.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
-    const close=node('button','btn outline career-back','Tutup Detail');close.type='button';close.addEventListener('click',()=>clearSelection(true));header.append(brand,identity);
-    title.style.fontSize='clamp(19px, 3vw, 25px)';title.style.lineHeight='1.3';
-    for(const p of identity.querySelectorAll('p'))p.style.textAlign='left';
-    detail.append(header);
+    const close=node('button','btn outline career-back','Tutup Detail');close.type='button';close.addEventListener('click',()=>clearSelection(true));
     if(j.poster){const image=node('img','career-poster');image.src=j.poster;image.alt='Poster '+j.title;image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.remove());detail.append(image)}
     section(detail,'Job Description',j.description);
     section(detail,'Qualifications',j.qualifications,true);
@@ -207,7 +198,7 @@
     if(writeHash){try{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);history.replaceState(null,'',u.href)}catch{}}
     render();
     if(!same&&pane.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){pane.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});}
-    if(moveFocus){title.tabIndex=-1;title.focus({preventScroll:true});pane.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+    if(moveFocus){const heading=detail.querySelector('h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}const card=pane.parentElement;if(card&&card.dataset.jobId===id)card.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
   }
   function openHash(){
     const hash=location.hash;
