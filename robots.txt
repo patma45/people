@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://patma45.github.io/people/sitemap.xml
