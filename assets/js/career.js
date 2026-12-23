@@ -1,0 +1,120 @@
+(() => {
+  'use strict';
+  const SHEET_ID='1G2lxJ7MAe3WoleEqbQm-HZKiy5eLQUa9V4pDD0jnqlA';
+  const TAB='Career', INTERVAL=60000;
+  const HEADERS=['Job ID','Job Title','Company','Department','Location','Employment Type','Work Arrangement','Job Description','Qualifications','Responsibilities','Benefits','Posted Date','Closing Date','Poster URL','Apply Link','Status','Tampilkan','Education','Experience','Salary Range','Company Logo URL'];
+  const el=id=>document.getElementById(id);
+  const list=el('jobList'),notice=el('jobNotice'),count=el('jobCount'),dialog=el('jobDialog'),detail=el('jobDetail');
+  const filters={'jobCompany':'company','jobLocation':'location','jobType':'type','jobDepartment':'department'};
+  let jobs=[],loaded=false,failed=false,inflight=false,activeJob=null;
+  function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+  function safeURL(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
+  function cellDate(cell){
+    const raw=String(cell?.v??'').trim();
+    const m=raw.match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})(?:,.*)?\)$/);
+    const date=m?m[1]+'-'+String(Number(m[2])+1).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'):raw;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return '';
+    const d=new Date(date+'T00:00:00Z');
+    return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,10)===date?date:'';
+  }
+  function todayWIB(){
+    const p=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Jakarta'}).formatToParts(new Date());
+    const get=t=>p.find(v=>v.type===t)?.value;
+    return get('year')+'-'+get('month')+'-'+get('day');
+  }
+  function dateLabel(v){return v?new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(v+'T00:00:00Z')):''}
+  function parse(resp,today=todayWIB()){
+    if(resp?.status!=='ok'||!Array.isArray(resp.table?.cols)||!Array.isArray(resp.table?.rows))throw Error('Data tidak tersedia');
+    const columns=HEADERS.map(h=>resp.table.cols.findIndex(c=>String(c.label||'').trim().toLowerCase()===h.toLowerCase()));
+    if(columns.slice(0,17).some(i=>i<0))throw Error('Header Career tidak sesuai');
+    const result=[],seen=new Set();
+    for(const row of resp.table.rows){
+      const cs=columns.map(i=>i<0?null:row.c?.[i]),v=i=>String(cs[i]?.f??cs[i]?.v??'').trim();
+      if(!['ya','true','1'].includes(v(16).toLowerCase())||v(15).toLowerCase()!=='open')continue;
+      const id=v(0),title=v(1),company=v(2),department=v(3),location=v(4),type=v(5),arrangement=v(6),description=v(7),qualifications=v(8),responsibilities=v(9),posted=cellDate(cs[11]),closing=cellDate(cs[12]),apply=safeURL(v(14));
+      if(!id||!title||!company||!department||!location||!type||!arrangement||!description||!qualifications||!responsibilities||!apply||!posted||!closing||posted>today||closing<today||closing<posted||seen.has(id))continue;
+      seen.add(id);
+      result.push({id,title,company,department,location,type,arrangement,description,qualifications,responsibilities,benefits:v(10),posted,closing,poster:safeURL(v(13)),apply,education:v(17),experience:v(18),salary:v(19),logo:safeURL(v(20))});
+    }
+    return result.sort((a,b)=>b.posted.localeCompare(a.posted)||a.title.localeCompare(b.title,'id'));
+  }
+  const active=j=>j.posted<=todayWIB()&&j.closing>=todayWIB();
+  function syncFilters(){
+    for(const [id,key] of Object.entries(filters)){
+      const s=el(id),prev=s.value,defaultLabel=s.options[0]?.textContent||'Semua';
+      s.replaceChildren(node('option','',defaultLabel));s.options[0].value='';
+      const values=[...new Set(jobs.filter(active).map(j=>j[key]))].sort((a,b)=>a.localeCompare(b,'id'));
+      for(const v of values){const o=node('option','',v);o.value=v;s.append(o)}
+      s.value=values.includes(prev)?prev:'';
+    }
+  }
+  function linkButton(label,url,cls){const a=node('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+  function logo(j){
+    const box=node('div','career-company-logo');
+    if(j.logo){const im=node('img');im.src=j.logo;im.alt='Logo '+j.company;im.loading='lazy';im.referrerPolicy='no-referrer';im.addEventListener('error',()=>{im.remove();box.textContent=j.company.slice(0,2).toUpperCase()});box.append(im)}else box.textContent=j.company.slice(0,2).toUpperCase();
+    return box;
+  }
+  function jobCard(j){
+    const article=node('article','career-card'),body=node('div','career-card-copy'),company=node('p','career-company',j.company+' · '+j.department);
+    const h=node('h3','',j.title);const meta=node('div','career-meta');
+    [j.location,j.type,j.arrangement].forEach(v=>meta.append(node('span','',v)));
+    body.append(company,h,meta,node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
+    const actions=node('div','career-card-actions'),b=node('button','btn outline','Lihat Detail');b.type='button';b.addEventListener('click',()=>openJob(j.id,true));actions.append(b,linkButton('Apply Now',j.apply,'btn'));
+    article.append(logo(j),body,actions);return article;
+  }
+  function render(){
+    const q=el('jobSearch').value.trim().toLowerCase();
+    const available=failed?[]:jobs.filter(active);
+    const matching=available.filter(j=>Object.entries(filters).every(([id,key])=>!el(id).value||el(id).value===j[key])&&(!q||[j.title,j.company,j.department,j.location,j.description,j.qualifications].join(' ').toLowerCase().includes(q)));
+    list.replaceChildren(...matching.map(jobCard));
+    notice.hidden=matching.length>0;
+    if(failed){count.textContent='Informasi belum tersedia';notice.textContent='Informasi lowongan belum dapat dimuat. Silakan kembali beberapa saat lagi.'}
+    else if(!loaded){count.textContent='Memuat lowongan…';notice.textContent='Memuat informasi lowongan kerja…'}
+    else if(!available.length){count.textContent='0 lowongan aktif';notice.textContent='Belum ada lowongan aktif saat ini. Silakan kunjungi kembali halaman ini untuk informasi terbaru.'}
+    else if(!matching.length){count.textContent='0 dari '+available.length+' lowongan';notice.textContent='Tidak ada lowongan yang cocok dengan pencarian Anda.'}
+    else count.textContent=matching.length+' dari '+available.length+' lowongan aktif';
+  }
+  function section(parent,title,value,bullets=false){
+    if(!value)return;const box=node('section','career-detail-section');box.append(node('h3','',title));
+    if(bullets){const ul=node('ul');value.split(/\r?\n/).map(x=>x.trim().replace(/^[-•]\s*/, '')).filter(Boolean).forEach(v=>ul.append(node('li','',v)));box.append(ul)}
+    else box.append(node('p','',value));
+    parent.append(box);
+  }
+  function openJob(id,writeHash){
+    const j=jobs.find(x=>x.id===id&&active(x));if(!j||failed)return;
+    activeJob=id;detail.replaceChildren();
+    const header=node('div','career-detail-header'),title=node('h2','',j.title);title.id='jobDetailTitle';
+    const close=node('button','btn outline','Tutup');close.type='button';close.addEventListener('click',()=>dialog.close());header.append(title,close);
+    detail.append(header,node('p','career-company',j.company+' · '+j.department),node('p','career-deadline',j.location+' · '+j.type+' · '+j.arrangement),node('p','career-deadline','Dipublikasikan: '+dateLabel(j.posted)+' | Batas pendaftaran: '+dateLabel(j.closing)));
+    if(j.poster){const image=node('img','career-poster');image.src=j.poster;image.alt='Poster '+j.title;image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.remove());detail.append(image)}
+    section(detail,'Job Description',j.description);
+    section(detail,'Qualifications',j.qualifications,true);
+    section(detail,'Pendidikan minimal',j.education);section(detail,'Pengalaman kerja',j.experience);
+    section(detail,'Responsibilities',j.responsibilities,true);
+    section(detail,'Benefits',j.benefits,true);section(detail,'Kisaran gaji',j.salary);
+    const actions=node('div','career-detail-actions');actions.append(linkButton('Apply Now',j.apply,'btn'));
+    const share=node('button','btn outline','Salin tautan lowongan');share.type='button';share.addEventListener('click',async()=>{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);try{await navigator.clipboard.writeText(u.href);share.textContent='Tautan disalin'}catch{const field=node('input');field.readOnly=true;field.value=u.href;actions.append(field);field.select()}});actions.append(share);detail.append(actions);
+    if(writeHash){try{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);history.replaceState(null,'',u.href)}catch{}}
+    if(!dialog.open)dialog.showModal();
+  }
+  function openHash(){const hash=location.hash;if(!hash.startsWith('#job='))return;try{openJob(decodeURIComponent(hash.slice(5)),false)}catch{}}
+  dialog.addEventListener('close',()=>{activeJob=null;if(location.hash.startsWith('#job=')){try{const u=new URL(location.href);u.hash='';history.replaceState(null,'',u.href)}catch{}}});
+  function load(){
+    if(inflight||document.hidden)return;
+    inflight=true;const callback='peopleCareerResponse_'+Math.random().toString(36).slice(2);
+    const script=document.createElement('script');let done=false;
+    function finish(){if(done)return;done=true;clearTimeout(timeout);inflight=false;script.remove();window[callback]=()=>{};setTimeout(()=>{delete window[callback]},30000)}
+    function error(){if(done)return;failed=true;jobs=[];syncFilters();if(dialog.open)dialog.close();render();finish()}
+    const timeout=setTimeout(error,12000);
+    window[callback]=resp=>{if(done)return;try{const next=parse(resp),changed=JSON.stringify(jobs)!==JSON.stringify(next);jobs=next;loaded=true;failed=false;if(changed){syncFilters();if(activeJob){if(jobs.some(j=>j.id===activeJob&&active(j)))openJob(activeJob,false);else dialog.close()}}render();if(!dialog.open)openHash();finish()}catch{error()}};
+    script.onerror=error;
+    script.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?sheet='+encodeURIComponent(TAB)+'&headers=1&range=A1:U&tqx='+encodeURIComponent('out:json;responseHandler:'+callback)+'&_='+Date.now();
+    script.async=true;document.head.append(script);
+  }
+  el('jobSearch').addEventListener('input',render);
+  Object.keys(filters).forEach(id=>el(id).addEventListener('change',render));
+  el('jobReset').addEventListener('click',()=>{el('jobSearch').value='';Object.keys(filters).forEach(id=>el(id).value='');render()});
+  window.addEventListener('hashchange',openHash);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  load();setInterval(()=>{render();load()},INTERVAL);
+})();
