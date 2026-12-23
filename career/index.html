@@ -23,6 +23,51 @@
 <meta name="twitter:image" content="https://peopleexcellence.co.id/assets/media/4f25e3b57abdbcd1.webp">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://peopleexcellence.co.id/#organization","name":"PT Performa Optima Ekselen","alternateName":"PEOPLE","url":"https://peopleexcellence.co.id/","logo":"https://peopleexcellence.co.id/assets/media/people-logo-transparent.png","telephone":"+622130620245","address":{"@type":"PostalAddress","streetAddress":"Jl. Quantum Raya Blk QR No. 8H, Curug Sangereng, Kelapa Dua","addressLocality":"Kabupaten Tangerang","addressRegion":"Banten","postalCode":"15810","addressCountry":"ID"}},{"@type":"WebSite","@id":"https://peopleexcellence.co.id/#website","name":"PEOPLE","alternateName":"PT Performa Optima Ekselen","url":"https://peopleexcellence.co.id/","inLanguage":"id-ID","publisher":{"@id":"https://peopleexcellence.co.id/#organization"}},{"@type":"WebPage","@id":"https://peopleexcellence.co.id/career/#webpage","url":"https://peopleexcellence.co.id/career/","name":"Career Center dan Lowongan Kerja | PEOPLE","description":"Temukan informasi lowongan kerja PEOPLE dan perusahaan mitra, termasuk kualifikasi, penempatan, jenis pekerjaan, dan tautan pendaftaran resmi.","isPartOf":{"@id":"https://peopleexcellence.co.id/#website"},"inLanguage":"id-ID","about":{"@id":"https://peopleexcellence.co.id/#organization"}}]}</script>
 <link rel="preload" href="../assets/media/271057635fb9eaf3.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+/* Career accordion, scoped to this page. */
+.career-workspace,.career-list-pane{min-width:0}
+.career-workspace .career-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.career-workspace .career-card{scroll-margin-top:110px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:start;padding:22px 24px;border:1px solid var(--line);border-left:4px solid transparent;border-radius:9px;text-align:left;min-width:0}
+.career-workspace .career-card.is-selected{border-left-color:var(--orange,#ed752b);border-top-color:var(--blue,#136da0);border-right-color:var(--blue,#136da0);border-bottom-color:var(--blue,#136da0)}
+.career-card-summary{display:grid;gap:9px;min-width:0}
+.career-card-top{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;align-items:start}
+.career-workspace .career-card-top .career-company-logo{width:58px;height:58px}
+.career-workspace .career-card h3{font-size:19px;line-height:1.4;margin:0 0 5px;color:var(--ink);overflow-wrap:anywhere}
+.career-workspace .career-company{line-height:1.45}
+.career-workspace .career-card-excerpt{margin:0;text-align:left;color:var(--muted);font-size:14px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.career-workspace .career-meta{margin:0}
+.career-workspace .career-card-actions{justify-content:flex-end;align-self:start;grid-column:auto}
+.career-workspace .career-card-actions .btn{display:inline-flex;gap:10px;align-items:center;justify-content:center;min-height:40px;min-width:145px;transition:background-color .18s,color .18s,transform .18s}
+.career-chevron{display:inline-block;width:7px;height:7px;flex-shrink:0;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;transform:rotate(45deg);margin-top:-4px}
+.career-workspace .career-card.is-selected .career-chevron{transform:rotate(225deg);margin-top:4px}
+@media(hover:hover){.career-workspace .career-card-actions .btn:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.career-workspace .career-card-actions .btn{transition:none!important;transform:none!important}}
+.career-workspace .career-card.is-selected .career-card-actions .btn{background:var(--navy);border-color:var(--navy);color:#fff}
+.career-detail-pane{grid-column:1/-1;min-width:0;display:block;border-top:1px solid var(--line);padding:22px 0 0;scroll-margin-top:110px}
+.career-workspace [hidden]{display:none!important}
+.career-workspace .career-detail-header{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:start}
+.career-workspace .career-detail-header .career-company-logo{width:70px!important;height:70px!important}
+.career-workspace .career-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 4px}
+.career-workspace .career-detail-section{padding-bottom:0}
+.career-workspace .career-detail-section li{font-size:15px}
+.career-workspace .career-detail-section p{font-size:15px;text-align:left}
+.career-workspace .career-detail-header h2{margin:0 0 9px;overflow-wrap:anywhere}
+.career-copy-status{font-size:13px;color:var(--muted);text-align:left;margin:8px 0 0}
+.career-copy-link{flex:1 1 100%;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.career-link-notice{margin:0 0 14px;padding:14px 18px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--muted);text-align:left}
+@media(max-width:660px){
+ .career-workspace .career-card{grid-template-columns:minmax(0,1fr);padding:16px;gap:12px}
+ .career-workspace .career-card-actions{justify-content:flex-end}
+ .career-workspace .career-card-actions .btn{flex:0 1 auto;min-height:40px}
+ .career-workspace .career-card-top{grid-template-columns:48px minmax(0,1fr);gap:10px}
+ .career-workspace .career-card-top .career-company-logo{width:48px;height:48px}
+ .career-workspace .career-card h3{font-size:17px}
+ .career-detail-pane{padding:18px 0 0}
+ .career-workspace .career-detail-header{grid-template-columns:56px minmax(0,1fr);gap:10px}
+ .career-workspace .career-detail-header .career-company-logo{width:56px!important;height:56px!important}
+ .career-workspace .career-detail-actions .btn{flex:1 1 auto;text-align:center;justify-content:center}
+}
+</style>
 </head><body class="inner-page"><a class="skip-link" href="#main">Lewati ke konten</a><div class="top"><div class="wrap utility-bar"><div class="utility-contact"><span>Senin–Jumat | 08.30–17.30 WIB</span><a href="tel:+622130620245">Telp. 021-306 202 45</a></div><div class="utility-tools"><time id="officeClock" class="office-clock" aria-live="off"></time><div class="utility-actions"><button class="btn outline" id="cartButton" aria-label="Daftar kebutuhan"><span class="cart-long">Daftar Kebutuhan</span><span class="cart-short">Daftar</span> <span id="count">0</span></button><button class="btn outline" id="theme" aria-label="Ubah tema" title="Mode terang atau gelap">☾</button></div></div></div></div>
 <header>
 <div class="wrap nav"><a href="../"><img class="logo" src="../assets/media/people-logo-transparent.png" alt="PEOPLE – PT Performa Optima Ekselen" width="2061" height="763"></a>
@@ -42,10 +87,17 @@
     <label>Divisi<select id="jobDepartment"><option value="">Semua divisi</option></select></label>
   </div>
   <div class="career-results"><span id="jobCount" aria-live="polite">Memuat lowongan…</span><button id="jobReset" type="button" class="btn outline">Reset filter</button></div>
-  <div id="jobNotice" class="career-empty" role="status">Memuat informasi lowongan kerja…</div>
-  <div id="jobList" class="career-list"></div>
+  <div id="jobLinkNotice" class="career-link-notice" role="status" hidden></div>
+  <div id="careerWorkspace" class="career-workspace">
+    <div id="careerListPane" class="career-list-pane">
+      <div id="jobNotice" class="career-empty" role="status">Memuat informasi lowongan kerja…</div>
+      <div id="jobList" class="career-list" aria-label="Daftar lowongan"></div>
+    </div>
+    <aside id="jobDetailPane" class="career-detail-pane" aria-label="Detail lowongan" hidden>
+      <div id="jobDetail" hidden></div>
+    </aside>
+  </div>
 </div></section>
-<dialog id="jobDialog" class="career-dialog" aria-labelledby="jobDetailTitle"><div id="jobDetail"></div></dialog>
 </main><footer>
 <div class="wrap">
 <div class="foot">
@@ -99,4 +151,4 @@
   });
 })();
 </script>
-<script defer src="../assets/js/catalog.js"></script><script defer src="../assets/js/app.js"></script><script defer src="../assets/js/career.js?v=salary1"></script><script defer src="../assets/js/whatsapp.js"></script></body></html>
+<script defer src="../assets/js/catalog.js"></script><script defer src="../assets/js/app.js"></script><script defer src="../assets/js/career.js?v=accordion1"></script><script defer src="../assets/js/whatsapp.js"></script></body></html>
