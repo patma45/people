@@ -110,10 +110,37 @@
     else if(!matching.length){count.textContent='0 dari '+available.length+' lowongan';notice.textContent='Tidak ada lowongan yang cocok dengan pencarian Anda.'}
     else count.textContent=matching.length+' dari '+available.length+' lowongan aktif';
   }
+  function listItems(value){
+    // Handle bullets pasted from Word, WhatsApp, or Sheets, plus numbered lists.
+    const marker=/^\s*(?:(?:[•●◦▪‣∙–—]|[-*])\s*|\d+[.)]\s+|[a-z][.)]\s+)/i;
+    return String(value??'').replace(/\r\n?/g,'\n')
+      .replace(/\s*[•●◦▪‣∙]\s*/g,'\n• ')
+      .split('\n').map(x=>x.trim().replace(marker,'').trim()).filter(Boolean);
+  }
   function section(parent,title,value,bullets=false){
-    if(!value)return;const box=node('section','career-detail-section');box.append(node('h3','',title));
-    if(bullets){const ul=node('ul');value.split(/\r?\n/).map(x=>x.trim().replace(/^[-•]\s*/, '')).filter(Boolean).forEach(v=>ul.append(node('li','',v)));box.append(ul)}
-    else box.append(node('p','',value));
+    if(!value)return;
+    const box=node('section','career-detail-section'),heading=node('h3','',title);
+    Object.assign(box.style,{padding:'18px 0 0',marginTop:'14px',borderTop:'1px solid var(--line)'});
+    Object.assign(heading.style,{margin:'0 0 11px',fontSize:'17px',lineHeight:'1.4',textAlign:'left'});
+    box.append(heading);
+    const marked=/[•●◦▪‣∙]|(?:^|\n)\s*(?:[-*–—]\s+|\d+[.)]\s+)/.test(value);
+    if(bullets||marked){
+      const items=listItems(value);
+      if(!items.length)return;
+      const ul=node('ul','career-clean-list');
+      Object.assign(ul.style,{margin:'0',paddingInlineStart:'1.4em',listStyle:'disc outside',textAlign:'left'});
+      items.forEach(v=>{
+        const item=node('li','',v);
+        Object.assign(item.style,{paddingInlineStart:'4px',margin:'0 0 8px',lineHeight:'1.65',textAlign:'left',overflowWrap:'break-word'});
+        ul.append(item);
+      });
+      if(ul.lastElementChild)ul.lastElementChild.style.marginBottom='0';
+      box.append(ul);
+    }else{
+      const copy=node('p','',value);
+      Object.assign(copy.style,{textAlign:'left',lineHeight:'1.65',whiteSpace:'pre-line',margin:'0'});
+      box.append(copy);
+    }
     parent.append(box);
   }
   function openJob(id,writeHash){
@@ -125,6 +152,8 @@
     identity.append(title,node('p','career-company',j.company+' · '+j.department),node('p','career-deadline',j.location+' · '+j.type));
     if(j.closing)identity.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
     const close=node('button','btn outline','Tutup');close.type='button';close.style.flexShrink='0';close.addEventListener('click',()=>dialog.close());header.append(brand,identity,close);
+    title.style.fontSize='clamp(19px, 3.5vw, 25px)';title.style.lineHeight='1.3';
+    for(const p of identity.querySelectorAll('p'))p.style.textAlign='left';
     detail.append(header);
     if(j.poster){const image=node('img','career-poster');image.src=j.poster;image.alt='Poster '+j.title;image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.remove());detail.append(image)}
     section(detail,'Job Description',j.description);
