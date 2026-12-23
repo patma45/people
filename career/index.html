@@ -47,6 +47,8 @@
 .career-workspace [hidden]{display:none!important}
 .career-workspace .career-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 4px}
 .career-workspace .career-detail-section{padding-bottom:0}
+/* Programmatic focus on a non-interactive section heading, not on any button or link. */
+.career-workspace .career-detail-section h3[tabindex="-1"]:focus{outline:none;box-shadow:none}
 .career-workspace .career-detail-section li{font-size:15px}
 .career-workspace .career-detail-section p{font-size:15px;text-align:left}
 .career-copy-status{font-size:13px;color:var(--muted);text-align:left;margin:8px 0 0}
@@ -146,4 +148,4 @@
   });
 })();
 </script>
-<script defer src="../assets/js/catalog.js"></script><script defer src="../assets/js/app.js"></script><script defer src="../assets/js/career.js?v=accordion2"></script><script defer src="../assets/js/whatsapp.js"></script></body></html>
+<script defer src="../assets/js/catalog.js"></script><script defer src="../assets/js/app.js"></script><script defer src="../assets/js/career.js?v=accordion3"></script><script defer src="../assets/js/whatsapp.js"></script></body></html>
