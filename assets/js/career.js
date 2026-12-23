@@ -6,6 +6,7 @@
   const el=id=>document.getElementById(id);
   const list=el('jobList'),notice=el('jobNotice'),count=el('jobCount'),dialog=el('jobDialog'),detail=el('jobDetail');
   const filters={'jobCompany':'company','jobLocation':'location','jobType':'type','jobDepartment':'department'};
+  document.querySelector('.career-safety')?.remove();
   let jobs=[],loaded=false,failed=false,inflight=false,activeJob=null;
   function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
   function safeURL(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
@@ -61,7 +62,7 @@
   }
   function parse(resp,logos=new Map(),today=todayWIB()){
     const result=[],seen=new Set();
-    for(const cs of readTable(resp,HEADERS,['Key Skills'])){
+    for(const cs of readTable(resp,HEADERS,['Key Skills','Salary'])){
       const v=i=>cellText(cs[i]);
       if(norm(v(9))!=='open')continue;
       const title=v(0),company=v(1),department=v(2),location=v(3),type=v(4),description=v(5),qualifications=v(6),closing=cellDate(cs[7]),apply=safeURL(v(8));
@@ -70,7 +71,7 @@
       const id=jobId([title,company,department,location,type]);
       if(seen.has(id))continue;
       seen.add(id);
-      result.push({id,title,company,department,location,type,description,qualifications,skills:v(10),closing,apply,logo:logos.get(norm(company))||''});
+      result.push({id,title,company,department,location,type,description,qualifications,skills:v(10),salary:String(cs[11]?.f??cs[11]?.v??'').trim(),closing,apply,logo:logos.get(norm(company))||''});
     }
     return result;
   }
@@ -90,11 +91,14 @@
     if(j.logo){const im=node('img');im.src=j.logo;im.alt='Logo '+j.company;im.loading='lazy';im.referrerPolicy='no-referrer';im.addEventListener('error',()=>{im.remove();box.textContent=j.company.slice(0,2).toUpperCase()});box.append(im)}else box.textContent=j.company.slice(0,2).toUpperCase();
     return box;
   }
+  function salaryLine(value){
+    const p=node('p','career-deadline','Salary: '+value);Object.assign(p.style,{textAlign:'left',fontWeight:'600',margin:'2px 0 5px'});return p;
+  }
   function jobCard(j){
     const article=node('article','career-card'),body=node('div','career-card-copy'),company=node('p','career-company',j.company+' · '+j.department);
     const h=node('h3','',j.title);const meta=node('div','career-meta');
     [j.location,j.type].filter(Boolean).forEach(v=>meta.append(node('span','',v)));
-    body.append(company,h,meta);if(j.closing)body.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
+    body.append(company,h,meta);if(j.salary)body.append(salaryLine(j.salary));if(j.closing)body.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
     const actions=node('div','career-card-actions'),b=node('button','btn outline','Lihat Detail');b.type='button';b.addEventListener('click',()=>openJob(j.id,true));actions.append(b,linkButton('Apply Now',j.apply,'btn'));
     article.append(logo(j),body,actions);return article;
   }
@@ -150,6 +154,7 @@
     const brand=logo(j);Object.assign(brand.style,{width:'clamp(52px, 12vw, 84px)',height:'clamp(52px, 12vw, 84px)',flexShrink:'0'});
     const identity=node('div','career-card-copy');Object.assign(identity.style,{flex:'1',minWidth:'0',overflowWrap:'anywhere'});
     identity.append(title,node('p','career-company',j.company+' · '+j.department),node('p','career-deadline',j.location+' · '+j.type));
+    if(j.salary)identity.append(salaryLine(j.salary));
     if(j.closing)identity.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
     const close=node('button','btn outline','Tutup');close.type='button';close.style.flexShrink='0';close.addEventListener('click',()=>dialog.close());header.append(brand,identity,close);
     title.style.fontSize='clamp(19px, 3.5vw, 25px)';title.style.lineHeight='1.3';
@@ -161,7 +166,7 @@
     section(detail,'Key Skills',j.skills,true);
     section(detail,'Pendidikan minimal',j.education);section(detail,'Pengalaman kerja',j.experience);
     section(detail,'Responsibilities',j.responsibilities,true);
-    section(detail,'Benefits',j.benefits,true);section(detail,'Kisaran gaji',j.salary);
+    section(detail,'Benefits',j.benefits,true);
     const actions=node('div','career-detail-actions');actions.append(linkButton('Apply Now',j.apply,'btn'));
     const share=node('button','btn outline','Salin tautan lowongan');share.type='button';share.addEventListener('click',async()=>{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);try{await navigator.clipboard.writeText(u.href);share.textContent='Tautan disalin'}catch{const field=node('input');field.readOnly=true;field.value=u.href;actions.append(field);field.select()}});actions.append(share);detail.append(actions);
     if(writeHash){try{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);history.replaceState(null,'',u.href)}catch{}}
@@ -183,7 +188,7 @@
   }
   async function getJobTable(){
     for(const tab of [...TABS,null]){
-      try{const resp=await getSheet(tab,'A1:K');readTable(resp,HEADERS);return resp}catch{}
+      try{const resp=await getSheet(tab,'A1:L');readTable(resp,HEADERS);return resp}catch{}
     }
     throw Error('Sheet Job Listing tidak tersedia');
   }
