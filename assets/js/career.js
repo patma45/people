@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const SHEET_ID='1G2lxJ7MAe3WoleEqbQm-HZKiy5eLQUa9V4pDD0jnqlA';
-  const TAB='Career', INTERVAL=60000;
-  const HEADERS=['Job ID','Job Title','Company','Department','Location','Employment Type','Work Arrangement','Job Description','Qualifications','Responsibilities','Benefits','Posted Date','Closing Date','Poster URL','Apply Link','Status','Tampilkan','Education','Experience','Salary Range','Company Logo URL'];
+  const TABS=['Job Listing','Career'], MASTER_TAB='Master Perusahaan', INTERVAL=60000;
+  const HEADERS=['Posisi','Perusahaan','Divisi','Lokasi','Jenis Pekerjaan','Deskripsi Pekerjaan','Kualifikasi','Batas Pendaftaran','Link Pendaftaran','Status'];
   const el=id=>document.getElementById(id);
   const list=el('jobList'),notice=el('jobNotice'),count=el('jobCount'),dialog=el('jobDialog'),detail=el('jobDetail');
   const filters={'jobCompany':'company','jobLocation':'location','jobType':'type','jobDepartment':'department'};
@@ -10,12 +10,19 @@
   function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
   function safeURL(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
   function cellDate(cell){
-    const raw=String(cell?.v??'').trim();
-    const m=raw.match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})(?:,.*)?\)$/);
-    const date=m?m[1]+'-'+String(Number(m[2])+1).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'):raw;
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return '';
-    const d=new Date(date+'T00:00:00Z');
-    return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,10)===date?date:'';
+    const pad=n=>String(n).padStart(2,'0');
+    for(const raw of [cell?.v,cell?.f]){
+      const text=String(raw??'').trim();
+      if(!text)continue;
+      const g=text.match(/^Date\((\d{4}),(\d{1,2}),(\d{1,2})(?:,.*)?\)$/);
+      const dmy=text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+      const iso=text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      const date=g?g[1]+'-'+pad(Number(g[2])+1)+'-'+pad(g[3]):dmy?dmy[3]+'-'+pad(dmy[2])+'-'+pad(dmy[1]):iso?iso[1]+'-'+pad(iso[2])+'-'+pad(iso[3]):'';
+      if(!date)continue;
+      const parsed=new Date(date+'T00:00:00Z');
+      if(!Number.isNaN(parsed.valueOf())&&parsed.toISOString().slice(0,10)===date)return date;
+    }
+    return '';
   }
   function todayWIB(){
     const p=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Jakarta'}).formatToParts(new Date());
@@ -23,22 +30,44 @@
     return get('year')+'-'+get('month')+'-'+get('day');
   }
   function dateLabel(v){return v?new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(v+'T00:00:00Z')):''}
-  function parse(resp,today=todayWIB()){
+  const norm=v=>String(v??'').replace(/\u200b/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+  const cellText=c=>String(c?.v??c?.f??'').replace(/\u200b/g,'').trim();
+  function readTable(resp,headers){
     if(resp?.status!=='ok'||!Array.isArray(resp.table?.cols)||!Array.isArray(resp.table?.rows))throw Error('Data tidak tersedia');
-    const columns=HEADERS.map(h=>resp.table.cols.findIndex(c=>String(c.label||'').trim().toLowerCase()===h.toLowerCase()));
-    if(columns.slice(0,17).some(i=>i<0))throw Error('Header Career tidak sesuai');
-    const result=[],seen=new Set();
-    for(const row of resp.table.rows){
-      const cs=columns.map(i=>i<0?null:row.c?.[i]),v=i=>String(cs[i]?.f??cs[i]?.v??'').trim();
-      if(!['ya','true','1'].includes(v(16).toLowerCase())||v(15).toLowerCase()!=='open')continue;
-      const id=v(0),title=v(1),company=v(2),department=v(3),location=v(4),type=v(5),arrangement=v(6),description=v(7),qualifications=v(8),responsibilities=v(9),posted=cellDate(cs[11]),closing=cellDate(cs[12]),apply=safeURL(v(14));
-      if(!id||!title||!company||!department||!location||!type||!arrangement||!description||!qualifications||!responsibilities||!apply||!posted||!closing||posted>today||closing<today||closing<posted||seen.has(id))continue;
-      seen.add(id);
-      result.push({id,title,company,department,location,type,arrangement,description,qualifications,responsibilities,benefits:v(10),posted,closing,poster:safeURL(v(13)),apply,education:v(17),experience:v(18),salary:v(19),logo:safeURL(v(20))});
-    }
-    return result.sort((a,b)=>b.posted.localeCompare(a.posted)||a.title.localeCompare(b.title,'id'));
+    const columns=headers.map(h=>resp.table.cols.findIndex(c=>norm(c.label)===norm(h)));
+    if(columns.some(i=>i<0))throw Error('Header sheet tidak sesuai');
+    return resp.table.rows.map(row=>columns.map(i=>row.c?.[i]));
   }
-  const active=j=>j.posted<=todayWIB()&&j.closing>=todayWIB();
+  function parseMaster(resp){
+    const map=new Map();
+    for(const cs of readTable(resp,['Perusahaan','URL Logo'])){
+      const company=norm(cellText(cs[0])),url=safeURL(cellText(cs[1]));
+      if(company&&url&&!map.has(company))map.set(company,url);
+    }
+    return map;
+  }
+  function jobId(fields){
+    const key=fields.map(norm).join('\u001f');
+    let hash=2166136261;
+    for(const ch of key){hash^=ch.codePointAt(0);hash=Math.imul(hash,16777619);}
+    return 'job-'+(hash>>>0).toString(36);
+  }
+  function parse(resp,logos=new Map(),today=todayWIB()){
+    const result=[],seen=new Set();
+    for(const cs of readTable(resp,HEADERS)){
+      const v=i=>cellText(cs[i]);
+      if(norm(v(9))!=='open')continue;
+      const title=v(0),company=v(1),department=v(2),location=v(3),type=v(4),description=v(5),qualifications=v(6),closing=cellDate(cs[7]),apply=safeURL(v(8));
+      if(!title||!company||!department||!location||!type||!description||!qualifications||!apply)continue;
+      if((v(7)&&!closing)||(closing&&closing<today))continue;
+      const id=jobId([title,company,department,location,type]);
+      if(seen.has(id))continue;
+      seen.add(id);
+      result.push({id,title,company,department,location,type,description,qualifications,closing,apply,logo:logos.get(norm(company))||''});
+    }
+    return result;
+  }
+  const active=j=>!j.closing||j.closing>=todayWIB();
   function syncFilters(){
     for(const [id,key] of Object.entries(filters)){
       const s=el(id),prev=s.value,defaultLabel=s.options[0]?.textContent||'Semua';
@@ -57,8 +86,8 @@
   function jobCard(j){
     const article=node('article','career-card'),body=node('div','career-card-copy'),company=node('p','career-company',j.company+' · '+j.department);
     const h=node('h3','',j.title);const meta=node('div','career-meta');
-    [j.location,j.type,j.arrangement].forEach(v=>meta.append(node('span','',v)));
-    body.append(company,h,meta,node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
+    [j.location,j.type].filter(Boolean).forEach(v=>meta.append(node('span','',v)));
+    body.append(company,h,meta);if(j.closing)body.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
     const actions=node('div','career-card-actions'),b=node('button','btn outline','Lihat Detail');b.type='button';b.addEventListener('click',()=>openJob(j.id,true));actions.append(b,linkButton('Apply Now',j.apply,'btn'));
     article.append(logo(j),body,actions);return article;
   }
@@ -85,7 +114,7 @@
     activeJob=id;detail.replaceChildren();
     const header=node('div','career-detail-header'),title=node('h2','',j.title);title.id='jobDetailTitle';
     const close=node('button','btn outline','Tutup');close.type='button';close.addEventListener('click',()=>dialog.close());header.append(title,close);
-    detail.append(header,node('p','career-company',j.company+' · '+j.department),node('p','career-deadline',j.location+' · '+j.type+' · '+j.arrangement),node('p','career-deadline','Dipublikasikan: '+dateLabel(j.posted)+' | Batas pendaftaran: '+dateLabel(j.closing)));
+    detail.append(header,node('p','career-company',j.company+' · '+j.department),node('p','career-deadline',j.location+' · '+j.type));if(j.closing)detail.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
     if(j.poster){const image=node('img','career-poster');image.src=j.poster;image.alt='Poster '+j.title;image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.remove());detail.append(image)}
     section(detail,'Job Description',j.description);
     section(detail,'Qualifications',j.qualifications,true);
@@ -99,17 +128,36 @@
   }
   function openHash(){const hash=location.hash;if(!hash.startsWith('#job='))return;try{openJob(decodeURIComponent(hash.slice(5)),false)}catch{}}
   dialog.addEventListener('close',()=>{activeJob=null;if(location.hash.startsWith('#job=')){try{const u=new URL(location.href);u.hash='';history.replaceState(null,'',u.href)}catch{}}});
-  function load(){
+  function getSheet(tab,range){
+    return new Promise((resolve,reject)=>{
+      const callback='peopleCareerResponse_'+Math.random().toString(36).slice(2);
+      const script=document.createElement('script');let done=false;
+      const finish=(err,value)=>{if(done)return;done=true;clearTimeout(timeout);script.remove();window[callback]=()=>{};setTimeout(()=>{delete window[callback]},30000);err?reject(err):resolve(value)};
+      const timeout=setTimeout(()=>finish(Error('Timeout')),12000);
+      window[callback]=resp=>finish(null,resp);
+      script.onerror=()=>finish(Error('Gagal memuat sheet'));
+      script.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?'+(tab?'sheet='+encodeURIComponent(tab)+'&':'')+'headers=1&range='+encodeURIComponent(range)+'&tqx='+encodeURIComponent('out:json;responseHandler:'+callback)+'&_='+Date.now();
+      script.async=true;document.head.append(script);
+    });
+  }
+  async function getJobTable(){
+    for(const tab of [...TABS,null]){
+      try{const resp=await getSheet(tab,'A1:J');readTable(resp,HEADERS);return resp}catch{}
+    }
+    throw Error('Sheet Job Listing tidak tersedia');
+  }
+  async function load(){
     if(inflight||document.hidden)return;
-    inflight=true;const callback='peopleCareerResponse_'+Math.random().toString(36).slice(2);
-    const script=document.createElement('script');let done=false;
-    function finish(){if(done)return;done=true;clearTimeout(timeout);inflight=false;script.remove();window[callback]=()=>{};setTimeout(()=>{delete window[callback]},30000)}
-    function error(){if(done)return;failed=true;jobs=[];syncFilters();if(dialog.open)dialog.close();render();finish()}
-    const timeout=setTimeout(error,12000);
-    window[callback]=resp=>{if(done)return;try{const next=parse(resp),changed=JSON.stringify(jobs)!==JSON.stringify(next);jobs=next;loaded=true;failed=false;if(changed){syncFilters();if(activeJob){if(jobs.some(j=>j.id===activeJob&&active(j)))openJob(activeJob,false);else dialog.close()}}render();if(!dialog.open)openHash();finish()}catch{error()}};
-    script.onerror=error;
-    script.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?sheet='+encodeURIComponent(TAB)+'&headers=1&range=A1:U&tqx='+encodeURIComponent('out:json;responseHandler:'+callback)+'&_='+Date.now();
-    script.async=true;document.head.append(script);
+    inflight=true;
+    try{
+      const [resp,logos]=await Promise.all([getJobTable(),getSheet(MASTER_TAB,'A1:B').then(parseMaster).catch(()=>new Map())]);
+      const next=parse(resp,logos),changed=JSON.stringify(jobs)!==JSON.stringify(next);
+      jobs=next;loaded=true;failed=false;
+      if(changed){syncFilters();if(activeJob){if(jobs.some(j=>j.id===activeJob&&active(j)))openJob(activeJob,false);else dialog.close()}}
+      render();if(!dialog.open)openHash();
+    }catch{
+      failed=true;jobs=[];syncFilters();if(dialog.open)dialog.close();render();
+    }finally{inflight=false;}
   }
   el('jobSearch').addEventListener('input',render);
   Object.keys(filters).forEach(id=>el(id).addEventListener('change',render));
