@@ -4,7 +4,7 @@
   const TABS=['Job Listing','Career'], MASTER_TAB='Master Perusahaan', INTERVAL=60000;
   const HEADERS=['Posisi','Perusahaan','Divisi','Lokasi','Jenis Pekerjaan','Deskripsi Pekerjaan','Kualifikasi','Batas Pendaftaran','Link Pendaftaran','Status'];
   const el=id=>document.getElementById(id);
-  const list=el('jobList'),notice=el('jobNotice'),count=el('jobCount'),dialog=el('jobDialog'),detail=el('jobDetail');
+  const list=el('jobList'),notice=el('jobNotice'),count=el('jobCount'),workspace=el('careerWorkspace'),pane=el('jobDetailPane'),linkNotice=el('jobLinkNotice'),detail=el('jobDetail');
   const filters={'jobCompany':'company','jobLocation':'location','jobType':'type','jobDepartment':'department'};
   document.querySelector('.career-safety')?.remove();
   let jobs=[],loaded=false,failed=false,inflight=false,activeJob=null;
@@ -94,25 +94,49 @@
   function salaryLine(value){
     const p=node('p','career-deadline','Salary: '+value);Object.assign(p.style,{textAlign:'left',fontWeight:'600',margin:'2px 0 5px'});return p;
   }
+  function placeDetailPane(){
+    const card=activeJob?[...list.children].find(x=>x.dataset.jobId===activeJob):null;
+    if(card){if(pane.parentElement!==card)card.append(pane);pane.hidden=false;}
+    else {pane.hidden=true;if(pane.parentElement!==workspace)workspace.append(pane);}
+  }
+  let lastListSignature='',visibleJobs=[];
   function jobCard(j){
-    const article=node('article','career-card'),body=node('div','career-card-copy'),company=node('p','career-company',j.company+' · '+j.department);
-    const h=node('h3','',j.title);const meta=node('div','career-meta');
+    const article=node('article','career-card');article.dataset.jobId=j.id;
+    article.classList.toggle('is-selected',activeJob===j.id);
+    const summaryBox=node('div','career-card-summary'),top=node('div','career-card-top'),body=node('div','career-card-copy');
+    body.append(node('h3','',j.title),node('p','career-company',j.company+' · '+j.department));top.append(logo(j),body);
+    const meta=node('div','career-meta');
     [j.location,j.type].filter(Boolean).forEach(v=>meta.append(node('span','',v)));
-    body.append(company,h,meta);if(j.salary)body.append(salaryLine(j.salary));if(j.closing)body.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
-    const actions=node('div','career-card-actions'),b=node('button','btn outline','Lihat Detail');b.type='button';b.addEventListener('click',()=>openJob(j.id,true));actions.append(b,linkButton('Apply Now',j.apply,'btn'));
-    article.append(logo(j),body,actions);return article;
+    summaryBox.append(top,meta);
+    if(j.salary)summaryBox.append(salaryLine(j.salary));
+    const summary=listItems(j.description)[0];if(summary)summaryBox.append(node('p','career-card-excerpt',summary));
+    if(j.closing)summaryBox.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
+    const actions=node('div','career-card-actions'),b=node('button','btn outline',activeJob===j.id?'Tutup Detail':'Lihat Detail');
+    b.type='button';b.setAttribute('aria-controls','jobDetailPane');b.setAttribute('aria-expanded',String(activeJob===j.id));const chevron=node('span','career-chevron');chevron.setAttribute('aria-hidden','true');b.append(chevron);b.addEventListener('click',()=>activeJob===j.id?clearSelection(true):openJob(j.id,true,true));actions.append(b);
+    article.append(summaryBox,actions);return article;
   }
   function render(){
     const q=el('jobSearch').value.trim().toLowerCase();
     const available=failed?[]:jobs.filter(active);
-    const matching=available.filter(j=>Object.entries(filters).every(([id,key])=>!el(id).value||el(id).value===j[key])&&(!q||[j.title,j.company,j.department,j.location,j.description,j.qualifications,j.skills].join(' ').toLowerCase().includes(q)));
-    list.replaceChildren(...matching.map(jobCard));
-    notice.hidden=matching.length>0;
+    visibleJobs=available.filter(j=>Object.entries(filters).every(([id,key])=>!el(id).value||el(id).value===j[key])&&(!q||[j.title,j.company,j.department,j.location,j.description,j.qualifications,j.skills].join(' ').toLowerCase().includes(q)));
+    if(activeJob&&!visibleJobs.some(j=>j.id===activeJob))clearSelection(false);
+    const signature=JSON.stringify([visibleJobs,activeJob]);
+    if(signature!==lastListSignature){
+      if(pane.parentElement!==workspace)workspace.append(pane);
+      list.replaceChildren(...visibleJobs.map(jobCard));lastListSignature=signature;
+    }
+    placeDetailPane();
+    notice.hidden=visibleJobs.length>0;
     if(failed){count.textContent='Informasi belum tersedia';notice.textContent='Informasi lowongan belum dapat dimuat. Silakan kembali beberapa saat lagi.'}
     else if(!loaded){count.textContent='Memuat lowongan…';notice.textContent='Memuat informasi lowongan kerja…'}
     else if(!available.length){count.textContent='0 lowongan aktif';notice.textContent='Belum ada lowongan aktif saat ini. Silakan kunjungi kembali halaman ini untuk informasi terbaru.'}
-    else if(!matching.length){count.textContent='0 dari '+available.length+' lowongan';notice.textContent='Tidak ada lowongan yang cocok dengan pencarian Anda.'}
-    else count.textContent=matching.length+' dari '+available.length+' lowongan aktif';
+    else if(!visibleJobs.length){count.textContent='0 dari '+available.length+' lowongan';notice.textContent='Tidak ada lowongan yang cocok dengan pencarian Anda.'}
+    else count.textContent=visibleJobs.length+' dari '+available.length+' lowongan aktif';
+  }
+  function clearSelection(restoreFocus=true,clearHash=true){
+    const previous=activeJob;activeJob=null;detail.hidden=true;detail.replaceChildren();linkNotice.hidden=true;workspace.classList.remove('has-selection');placeDetailPane();
+    if(clearHash&&location.hash.startsWith('#job=')){try{const u=new URL(location.href);u.hash='';history.replaceState(null,'',u.href)}catch{}}
+    if(restoreFocus){render();const card=[...list.children].find(x=>x.dataset.jobId===previous);if(card){card.querySelector('button')?.focus({preventScroll:true});card.scrollIntoView({block:'start'});}}
   }
   function listItems(value){
     // Handle bullets pasted from Word, WhatsApp, or Sheets, plus numbered lists.
@@ -147,17 +171,17 @@
     }
     parent.append(box);
   }
-  function openJob(id,writeHash){
+  function openJob(id,writeHash,moveFocus=false){
     const j=jobs.find(x=>x.id===id&&active(x));if(!j||failed)return;
-    activeJob=id;detail.replaceChildren();
+    const same=activeJob===id;activeJob=id;detail.replaceChildren();detail.hidden=false;linkNotice.hidden=true;workspace.classList.add('has-selection');
     const header=node('div','career-detail-header'),title=node('h2','',j.title);title.id='jobDetailTitle';
     const brand=logo(j);Object.assign(brand.style,{width:'clamp(52px, 12vw, 84px)',height:'clamp(52px, 12vw, 84px)',flexShrink:'0'});
     const identity=node('div','career-card-copy');Object.assign(identity.style,{flex:'1',minWidth:'0',overflowWrap:'anywhere'});
     identity.append(title,node('p','career-company',j.company+' · '+j.department),node('p','career-deadline',j.location+' · '+j.type));
     if(j.salary)identity.append(salaryLine(j.salary));
     if(j.closing)identity.append(node('p','career-deadline','Batas pendaftaran: '+dateLabel(j.closing)));
-    const close=node('button','btn outline','Tutup');close.type='button';close.style.flexShrink='0';close.addEventListener('click',()=>dialog.close());header.append(brand,identity,close);
-    title.style.fontSize='clamp(19px, 3.5vw, 25px)';title.style.lineHeight='1.3';
+    const close=node('button','btn outline career-back','Tutup Detail');close.type='button';close.addEventListener('click',()=>clearSelection(true));header.append(brand,identity);
+    title.style.fontSize='clamp(19px, 3vw, 25px)';title.style.lineHeight='1.3';
     for(const p of identity.querySelectorAll('p'))p.style.textAlign='left';
     detail.append(header);
     if(j.poster){const image=node('img','career-poster');image.src=j.poster;image.alt='Poster '+j.title;image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.remove());detail.append(image)}
@@ -167,13 +191,33 @@
     section(detail,'Pendidikan minimal',j.education);section(detail,'Pengalaman kerja',j.experience);
     section(detail,'Responsibilities',j.responsibilities,true);
     section(detail,'Benefits',j.benefits,true);
-    const actions=node('div','career-detail-actions');actions.append(linkButton('Apply Now',j.apply,'btn'));
-    const share=node('button','btn outline','Salin tautan lowongan');share.type='button';share.addEventListener('click',async()=>{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);try{await navigator.clipboard.writeText(u.href);share.textContent='Tautan disalin'}catch{const field=node('input');field.readOnly=true;field.value=u.href;actions.append(field);field.select()}});actions.append(share);detail.append(actions);
+    const actions=node('div','career-detail-actions');
+    const share=node('button','btn outline','Salin tautan lowongan');share.type='button';
+    const copyStatus=node('p','career-copy-status');copyStatus.setAttribute('role','status');copyStatus.hidden=true;
+    share.addEventListener('click',async()=>{
+      const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);
+      try{await navigator.clipboard.writeText(u.href);share.textContent='Tautan disalin';copyStatus.textContent='Tautan lowongan berhasil disalin.';copyStatus.hidden=false}
+      catch{
+        let field=actions.querySelector('input');
+        if(!field){field=node('input','career-copy-link');field.type='text';field.readOnly=true;field.setAttribute('aria-label','Tautan lowongan untuk disalin');actions.append(field)}
+        field.value=u.href;field.focus();field.select();copyStatus.textContent='Salin tautan yang telah dipilih secara manual.';copyStatus.hidden=false;
+      }
+    });
+    actions.append(linkButton('Apply Now',j.apply,'btn'),share,close);detail.append(actions,copyStatus);
     if(writeHash){try{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);history.replaceState(null,'',u.href)}catch{}}
-    if(!dialog.open)dialog.showModal();
+    render();
+    if(!same&&pane.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){pane.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});}
+    if(moveFocus){title.tabIndex=-1;title.focus({preventScroll:true});pane.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
   }
-  function openHash(){const hash=location.hash;if(!hash.startsWith('#job='))return;try{openJob(decodeURIComponent(hash.slice(5)),false)}catch{}}
-  dialog.addEventListener('close',()=>{activeJob=null;if(location.hash.startsWith('#job=')){try{const u=new URL(location.href);u.hash='';history.replaceState(null,'',u.href)}catch{}}});
+  function openHash(){
+    const hash=location.hash;
+    if(!hash.startsWith('#job=')){linkNotice.hidden=true;if(activeJob){clearSelection(false,false);render()}return;}
+    if(!loaded||failed)return;
+    let id;try{id=decodeURIComponent(hash.slice(5))}catch{id='';}
+    if(!jobs.some(j=>j.id===id&&active(j))){clearSelection(false,false);render();linkNotice.textContent='Lowongan yang dibagikan sudah tidak tersedia. Silakan lihat lowongan aktif lainnya.';linkNotice.hidden=false;return;}
+    if(activeJob!==id){el('jobSearch').value='';Object.keys(filters).forEach(key=>el(key).value='');openJob(id,false,true);}
+
+  }
   function getSheet(tab,range){
     return new Promise((resolve,reject)=>{
       const callback='peopleCareerResponse_'+Math.random().toString(36).slice(2);
@@ -199,10 +243,10 @@
       const [resp,logos]=await Promise.all([getJobTable(),getSheet(MASTER_TAB,'A1:B').then(parseMaster).catch(()=>new Map())]);
       const next=parse(resp,logos),changed=JSON.stringify(jobs)!==JSON.stringify(next);
       jobs=next;loaded=true;failed=false;
-      if(changed){syncFilters();if(activeJob){if(jobs.some(j=>j.id===activeJob&&active(j)))openJob(activeJob,false);else dialog.close()}}
-      render();if(!dialog.open)openHash();
+      if(changed){syncFilters();if(activeJob){if(jobs.some(j=>j.id===activeJob&&active(j)))openJob(activeJob,false);else clearSelection(false)}}
+      render();if(!activeJob&&location.hash.startsWith('#job='))openHash();
     }catch{
-      failed=true;jobs=[];syncFilters();if(dialog.open)dialog.close();render();
+      failed=true;jobs=[];syncFilters();clearSelection(false,false);render();
     }finally{inflight=false;}
   }
   el('jobSearch').addEventListener('input',render);
