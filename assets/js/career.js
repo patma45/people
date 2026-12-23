@@ -198,7 +198,7 @@
     if(writeHash){try{const u=new URL(location.href);u.hash='job='+encodeURIComponent(j.id);history.replaceState(null,'',u.href)}catch{}}
     render();
     if(!same&&pane.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){pane.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});}
-    if(moveFocus){const heading=detail.querySelector('h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}const card=pane.parentElement;if(card&&card.dataset.jobId===id)card.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+    if(moveFocus){const heading=detail.querySelector('h3');if(writeHash&&heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}const card=pane.parentElement;if(card&&card.dataset.jobId===id)card.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
   }
   function openHash(){
     const hash=location.hash;
