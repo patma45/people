@@ -64,15 +64,17 @@ body.dark .ceo-welcome .ceo-details summary{border:1px solid #57718d}
 .home-page .ceo-after-about{padding-top:0}
 .home-page .about-intro-with-ceo{padding-bottom:0}
 
-/* Home introduction and CEO signature — local overrides only. */
-.home-page .about-intro-with-ceo .about-copy .people-company-name{margin:0 0 8px;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:1.25px;text-transform:uppercase;color:#a5531b;text-align:left}
-.home-page .about-intro-with-ceo .about-copy h2{margin:0 0 20px;letter-spacing:-1.1px}
-.home-page .about-intro-with-ceo .about-copy>p:not(.people-company-name):not(.people-brand-line){margin:0 0 14px;text-align:justify}
-.home-page .about-intro-with-ceo .people-brand-line{border-top:2px solid #e87929;padding-top:13px;margin:20px 0 18px;text-align:left;font-weight:700;color:var(--ink,#092645)}
+/* Centered PEOPLE introduction; all overrides are scoped to the home page. */
+.home-page .about-intro-with-ceo .people-intro-layout{display:block}
+.home-page .about-intro-with-ceo .about-copy{max-width:880px;margin:0 auto;text-align:center}
+.home-page .about-intro-with-ceo .about-copy .people-company-name{font-size:clamp(25px,3vw,38px);font-weight:700;line-height:1.2;letter-spacing:-.6px;text-align:center;color:var(--ink,#092645);margin:0 0 24px}
+.home-page .about-intro-with-ceo .people-company-name::after{content:"";display:block;width:54px;height:3px;background:#e87929;margin:16px auto 0}
+.home-page .about-intro-with-ceo .about-copy>p:not(.people-brand-line){margin:0 0 15px;line-height:1.8;text-align:center}
+.home-page .about-intro-with-ceo .people-brand-line{margin:22px 0 0;text-align:center;font-weight:700;color:var(--ink,#092645)}
+.home-page .about-intro-with-ceo .btns{justify-content:center;margin-top:24px}
 .ceo-welcome .ceo-signature p{margin:0 0 10px;text-align:left}
 .ceo-welcome .ceo-signature .ceo-brand-line{margin-top:10px;font-weight:600}
-body.dark .about-intro-with-ceo .about-copy .people-company-name{color:#ffb071}
-@media(max-width:800px){.home-page .about-intro-with-ceo .about-copy>p:not(.people-company-name):not(.people-brand-line){text-align:left}}
+@media(max-width:600px){.home-page .about-intro-with-ceo .about-copy>p:not(.people-brand-line){text-align:center;font-size:15px;line-height:1.75}.home-page .about-intro-with-ceo .btns{gap:10px}}
 </style>
 </head><body class="home-page"><a class="skip-link" href="#main">Lewati ke konten</a><div class="top"><div class="wrap utility-bar"><div class="utility-contact"><span>Senin–Jumat | 08.30–17.30 WIB</span><a href="tel:+622130620245">Telp. 021-306 202 45</a></div><div class="utility-tools"><time id="officeClock" class="office-clock" aria-live="off"></time><div class="utility-actions"><button class="btn outline" id="cartButton" aria-label="Daftar kebutuhan"><span class="cart-long">Daftar Kebutuhan</span><span class="cart-short">Daftar</span> <span id="count">0</span></button><button class="btn outline" id="theme" aria-label="Ubah tema" title="Mode terang atau gelap">☾</button></div></div></div></div>
 <header>
@@ -109,14 +111,9 @@ body.dark .about-intro-with-ceo .about-copy .people-company-name{color:#ffb071}
 </div>
 </div>
 <section id="about" class="about-intro about-intro-with-ceo">
-  <div class="wrap split">
-    <div class="about-visual">
-      <img src="./assets/media/56621504b60eb4b6.webp" alt="Tim profesional berkolaborasi di ruang kerja" loading="lazy">
-      
-    </div>
+  <div class="wrap people-intro-layout">
     <div class="about-copy">
-      <p class="people-company-name">PT Performa Optima Ekselen</p>
-      <h2 lang="en">Empowering People.<br>Elevating Business.</h2>
+      <h2 class="people-company-name">PT Performa Optima Ekselen</h2>
       <p>PEOPLE hadir sebagai mitra strategis dalam pengembangan sumber daya manusia, penguatan organisasi, dan transformasi bisnis yang berkelanjutan.</p>
       <p>Kami memadukan standar, keahlian, dan dukungan operasional agar perusahaan dapat bekerja lebih terstruktur, mengambil keputusan yang lebih tepat, serta fokus pada pertumbuhan bisnis.</p>
       <p>Melalui pendekatan kolaboratif dan solusi yang terintegrasi, kami berkomitmen membantu perusahaan meningkatkan efektivitas operasional, mengembangkan kompetensi, dan membangun daya saing dalam menghadapi tantangan bisnis yang terus berkembang.</p>
